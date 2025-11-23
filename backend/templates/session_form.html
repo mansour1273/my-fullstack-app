@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ثبت جلسات فیزیوتراپی</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/persian-date@1.0.6/dist/persian-date.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/persian-datepicker@1.2.0/dist/js/persian-datepicker.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/persian-datepicker@1.2.0/dist/css/persian-datepicker.min.css">
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+<div class="max-w-4xl mx-auto p-6">
+
+    <h1 class="text-3xl font-bold text-center mb-6">ثبت جلسه جدید</h1>
+
+    <div class="bg-white p-6 rounded-xl shadow space-y-6">
+
+        <!-- انتخاب بیمار -->
+        <div>
+            <label class="block mb-2 font-semibold">انتخاب بیمار</label>
+            <select id="patient_id" class="border p-2 rounded w-full">
+                <option value="">-- انتخاب کنید --</option>
+                {% for p in patients %}
+                <option value="{{ p.id }}">{{ p.name }} - {{ p.phone }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- اطلاعات بیمار -->
+        <div id="patient_info" class="hidden bg-gray-50 p-4 rounded space-y-2">
+            <p><strong>نام:</strong> <span id="info_name"></span></p>
+            <p><strong>شماره:</strong> <span id="info_phone"></span></p>
+            <p><strong>عضو آسیب‌دیده:</strong> <span id="info_limb"></span></p>
+            <p><strong>کل جلسات:</strong> <span id="info_total"></span></p>
+            <p><strong>جلسات انجام شده:</strong> <span id="info_done"></span></p>
+            <p><strong>جلسات باقی‌مانده:</strong> <span id="info_left"></span></p>
+        </div>
+
+        <!-- فرم ثبت جلسه -->
+        <form id="session_form">
+            <div class="mt-4">
+                <label class="block mb-2 font-semibold">تاریخ جلسه</label>
+                <input type="text" id="session_date" name="session_date"
+                       class="border p-2 rounded w-full" placeholder="انتخاب تاریخ شمسی">
+            </div>
+
+            <div class="mt-4">
+                <label class="block mb-2 font-semibold">توضیحات جلسه</label>
+                <textarea name="description" rows="3" class="border p-2 rounded w-full"></textarea>
+            </div>
+
+            <div class="mt-4">
+                <button type="submit" class="bg-blue-600 text-white py-2 px-4 rounded w-full">ثبت جلسه</button>
+            </div>
+        </form>
+
+        <div id="message" class="hidden p-3 rounded text-white"></div>
+
+    </div>
+</div>
+
+<script>
+    // Persian Datepicker
+    $(document).ready(function() {
+        $("#session_date").persianDatepicker({
+            format: 'YYYY/MM/DD',
+            observer: true,
+            autoClose: true
+        });
+    });
+
+    function loadPatientInfo(id) {
+        if (!id) {
+            $("#patient_info").hide();
+            return;
+        }
+
+        fetch(`/api/patient/${id}`)
+            .then(res => res.json())
+            .then(data => {
+                $("#patient_info").show();
+                $("#info_name").text(data.name);
+                $("#info_phone").text(data.phone);
+                $("#info_limb").text(data.affected_limb);
+                $("#info_total").text(data.total_sessions);
+                $("#info_done").text(data.done_sessions);
+                $("#info_left").text(data.total_sessions - data.done_sessions);
+            });
+    }
+
+    $("#patient_id").change(function() {
+        const id = $(this).val();
+        loadPatientInfo(id);
+    });
+
+    // ثبت جلسه
+    $("#session_form").submit(function(e) {
+        e.preventDefault();
+        const patient_id = $("#patient_id").val();
+        const description = $(this).find("textarea[name='description']").val();
+        const session_date = $("#session_date").val();
+
+        if (!patient_id || !session_date) {
+            alert("لطفاً بیمار و تاریخ جلسه را انتخاب کنید");
+            return;
+        }
+
+        fetch("/sessions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ patient_id, description, session_date })
+        })
+        .then(res => {
+            if (!res.ok) throw res;
+            return res.json();
+        })
+        .then(data => {
+            $("#message").removeClass("hidden").text("جلسه با موفقیت ثبت شد").addClass("bg-green-600");
+            loadPatientInfo(patient_id);
+            $(this)[0].reset();
+        })
+        .catch(err => {
+            $("#message").removeClass("hidden").text("خطا در ثبت جلسه").addClass("bg-red-600");
+        });
+    });
+</script>
+
+</body>
+</html>

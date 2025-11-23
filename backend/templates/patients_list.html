@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>لیست بیماران</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100">
+    <nav class="bg-white shadow">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="/" class="text-blue-600 font-bold">کلینیک</a>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="/" class="text-gray-700">داشبورد</a>
+                    <a href="/patient-form" class="text-gray-700">ثبت بیمار</a>
+                    <a href="/patients-list" class="text-blue-600 font-bold">لیست بیماران</a>
+                    <a href="/session-form" class="text-gray-700">ثبت جلسه</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto py-8">
+        <h1 class="text-3xl font-bold text-center mb-8">لیست بیماران</h1>
+        
+        <div class="bg-white p-6 rounded shadow">
+            <div id="loading" class="text-center py-4">
+                <p>در حال بارگذاری...</p>
+            </div>
+            
+            <div id="patientsTable" class="hidden">
+                <table class="w-full border-collapse">
+                    <thead>
+                        <tr class="bg-gray-50">
+                            <th class="border p-2">#</th>
+                            <th class="border p-2">نام</th>
+                            <th class="border p-2">تلفن</th>
+                            <th class="border p-2">پزشک</th>
+                            <th class="border p-2">جلسات</th>
+                            <th class="border p-2">عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="patientsList">
+                    </tbody>
+                </table>
+            </div>
+            
+            <div id="emptyMessage" class="hidden text-center py-8 text-gray-600">
+                <p>هنوز هیچ بیماری ثبت نشده است.</p>
+                <a href="/patient-form" class="text-blue-600 mt-2 inline-block">ثبت اولین بیمار</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal برای ویرایش -->
+    <div id="editModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center">
+        <div class="bg-white p-6 rounded shadow-lg w-full max-w-md">
+            <h2 class="text-xl font-bold mb-4">ویرایش بیمار</h2>
+            <form id="editForm" class="space-y-4">
+                <input type="hidden" id="editPatientId">
+                <div>
+                    <label class="block text-gray-700">نام بیمار</label>
+                    <input type="text" id="editName" class="w-full border p-2 rounded" required>
+                </div>
+                <div>
+                    <label class="block text-gray-700">تلفن</label>
+                    <input type="text" id="editPhone" class="w-full border p-2 rounded">
+                </div>
+                <div class="flex space-x-2">
+                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded flex-1">ذخیره</button>
+                    <button type="button" onclick="closeEditModal()" class="bg-gray-500 text-white px-4 py-2 rounded flex-1">انصراف</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        async function loadPatients() {
+            try {
+                const response = await fetch('/api/patients');
+                const patients = await response.json();
+                
+                const loadingDiv = document.getElementById('loading');
+                const tableDiv = document.getElementById('patientsTable');
+                const emptyDiv = document.getElementById('emptyMessage');
+                const patientsList = document.getElementById('patientsList');
+                
+                loadingDiv.classList.add('hidden');
+                
+                if (patients.length === 0) {
+                    emptyDiv.classList.remove('hidden');
+                } else {
+                    tableDiv.classList.remove('hidden');
+                    
+                    patientsList.innerHTML = patients.map((patient, index) => `
+                        <tr class="hover:bg-gray-50">
+                            <td class="border p-2">${index + 1}</td>
+                            <td class="border p-2">${patient.name}</td>
+                            <td class="border p-2">${patient.phone || '-'}</td>
+                            <td class="border p-2">${patient.doctor || '-'}</td>
+                            <td class="border p-2">${patient.total_sessions}</td>
+                            <td class="border p-2">
+                                <button onclick="openEditModal(${patient.id})" class="bg-yellow-500 text-white px-2 py-1 rounded text-sm ml-1">ویرایش</button>
+                                <button onclick="deletePatient(${patient.id})" class="bg-red-500 text-white px-2 py-1 rounded text-sm">حذف</button>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+            } catch (error) {
+                console.error('Error loading patients:', error);
+                document.getElementById('loading').innerHTML = '<p class="text-red-600">خطا در بارگذاری اطلاعات</p>';
+            }
+        }
+
+        async function openEditModal(patientId) {
+            try {
+                const response = await fetch(`/api/patients/${patientId}`);
+                const patient = await response.json();
+                
+                document.getElementById('editPatientId').value = patient.id;
+                document.getElementById('editName').value = patient.name;
+                document.getElementById('editPhone').value = patient.phone || '';
+                
+                document.getElementById('editModal').classList.remove('hidden');
+            } catch (error) {
+                alert('خطا در بارگذاری اطلاعات بیمار');
+            }
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').classList.add('hidden');
+        }
+
+        async function deletePatient(patientId) {
+            if (!confirm('آیا از حذف این بیمار مطمئن هستید؟')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/patients/${patientId}`, {
+                    method: 'DELETE'
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    alert('بیمار با موفقیت حذف شد');
+                    loadPatients(); // بارگذاری مجدد لیست
+                } else {
+                    throw new Error(result.detail || 'خطا در حذف بیمار');
+                }
+            } catch (error) {
+                alert(error.message);
+            }
+        }
+
+        document.getElementById('editForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const patientId = document.getElementById('editPatientId').value;
+            const formData = new FormData();
+            formData.append('name', document.getElementById('editName').value);
+            formData.append('phone', document.getElementById('editPhone').value);
+            
+            try {
+                const response = await fetch(`/api/patients/${patientId}`, {
+                    method: 'PUT',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    alert('اطلاعات بیمار با موفقیت به‌روزرسانی شد');
+                    closeEditModal();
+                    loadPatients(); // بارگذاری مجدد لیست
+                } else {
+                    throw new Error(result.detail || 'خطا در به‌روزرسانی بیمار');
+                }
+            } catch (error) {
+                alert(error.message);
+            }
+        });
+        
+        // بارگذاری بیماران هنگام لود صفحه
+        document.addEventListener('DOMContentLoaded', loadPatients);
+    </script>
+</body>
+</html>

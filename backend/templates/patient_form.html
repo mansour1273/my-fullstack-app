@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ثبت بیمار جدید - سیستم مدیریت کلینیک</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    },
+                    fontFamily: {
+                        'sans': ['Vazirmatn', 'Tahoma', 'Arial', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'smooth': '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+                        'glow': '0 0 15px rgba(59, 130, 246, 0.2)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100;200;300;400;500;600;700;800;900&display=swap');
+        
+        body { font-family: 'Vazirmatn', Tahoma, Arial, sans-serif; }
+        .form-section { transition: all 0.3s ease; }
+        .input-field:focus { box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+        .btn-submit { 
+            transition: all 0.3s ease; 
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); 
+        }
+        .btn-submit:hover { 
+            transform: translateY(-2px); 
+            box-shadow: 0 6px 12px rgba(37, 99, 235, 0.25); 
+        }
+        .btn-submit:active { transform: translateY(0); }
+        .validation-error { 
+            opacity: 0; 
+            transform: translateY(-5px); 
+            transition: all 0.3s ease; 
+        }
+        .validation-error.show { 
+            opacity: 1; 
+            transform: translateY(0); 
+        }
+        .success-message { 
+            opacity: 0; 
+            transform: translateY(-10px); 
+            transition: all 0.5s ease; 
+        }
+        .success-message.show { 
+            opacity: 1; 
+            transform: translateY(0); 
+        }
+        .loading { display: none; }
+        .loading.active { 
+            display: inline-block; 
+            animation: spin 1s linear infinite; 
+        }
+        @keyframes spin { 
+            from { transform: rotate(0deg); } 
+            to { transform: rotate(360deg); } 
+        }
+        .floating-label { transition: all 0.2s ease; }
+        .input-field:focus + .floating-label,
+        .input-field:not(:placeholder-shown) + .floating-label {
+            top: -8px; 
+            right: 12px; 
+            font-size: 0.75rem; 
+            color: #3b82f6; 
+            background: white; 
+            padding: 0 4px;
+        }
+        .nav-item { transition: all 0.3s ease; }
+        .nav-item:hover { background: rgba(59, 130, 246, 0.1); }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen font-sans">
+
+<!-- نوار ناوبری -->
+<nav class="bg-white shadow-lg sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4">
+        <div class="flex justify-between items-center h-16">
+            <div class="flex items-center space-x-4 space-x-reverse">
+                <a href="/" class="flex items-center space-x-2 space-x-reverse text-primary-600">
+                    <i class="fas fa-clinic-medical text-xl"></i>
+                    <span class="font-bold text-lg">کلینیک فیزیوتراپی</span>
+                </a>
+            </div>
+            
+            <div class="flex items-center space-x-6 space-x-reverse">
+                <a href="/" class="nav-item px-3 py-2 rounded-lg text-gray-700 hover:text-primary-600">
+                    <i class="fas fa-home ml-1"></i>
+                    داشبورد
+                </a>
+                <a href="/patient-form" class="nav-item px-3 py-2 rounded-lg text-primary-600 bg-primary-50 font-semibold">
+                    <i class="fas fa-user-plus ml-1"></i>
+                    ثبت بیمار
+                </a>
+                <a href="/patients-list" class="nav-item px-3 py-2 rounded-lg text-gray-700 hover:text-primary-600">
+                    <i class="fas fa-users ml-1"></i>
+                    لیست بیماران
+                </a>
+                <a href="/session-form" class="nav-item px-3 py-2 rounded-lg text-gray-700 hover:text-primary-600">
+                    <i class="fas fa-calendar-check ml-1"></i>
+                    ثبت جلسه
+                </a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="max-w-4xl mx-auto py-8 px-4">
+    <header class="mb-10 text-center">
+        <div class="bg-white rounded-2xl p-6 shadow-smooth mb-6">
+            <h1 class="text-3xl md:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-primary-600 to-blue-800 mb-3">
+                ثبت بیمار جدید
+            </h1>
+            <p class="text-gray-600 text-lg">فرم جامع ثبت اطلاعات بیمار و مشخصات درمانی</p>
+        </div>
+    </header>
+
+    <div class="bg-white p-6 md:p-8 rounded-2xl shadow-xl border border-blue-100">
+        <!-- پیام موفقیت -->
+        <div id="successMessage" class="success-message mb-6 p-4 bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-xl text-green-700 flex items-center">
+            <i class="fas fa-check-circle ml-2 text-green-500 text-xl"></i>
+            <div>
+                <span class="font-medium block">اطلاعات بیمار با موفقیت ثبت شد!</span>
+                <span id="patientId" class="text-sm text-green-600"></span>
+            </div>
+            <button onclick="hideSuccessMessage()" class="mr-auto text-green-500 hover:text-green-700">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <!-- پیام خطا -->
+        <div id="errorMessage" class="success-message mb-6 p-4 bg-gradient-to-r from-red-50 to-pink-50 border border-red-200 rounded-xl text-red-700 flex items-center hidden">
+            <i class="fas fa-exclamation-circle ml-2 text-red-500 text-xl"></i>
+            <div>
+                <span class="font-medium block" id="errorText">خطا در ثبت اطلاعات!</span>
+            </div>
+            <button onclick="hideErrorMessage()" class="mr-auto text-red-500 hover:text-red-700">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <form id="patientForm" class="space-y-8" novalidate>
+            <!-- بخش اطلاعات شخصی -->
+            <section class="form-section bg-gradient-to-br from-gray-50 to-blue-50 p-6 rounded-2xl shadow-smooth border border-blue-100">
+                <div class="flex items-center mb-6">
+                    <div class="bg-gradient-to-r from-primary-500 to-blue-600 p-3 rounded-xl ml-3 shadow-sm">
+                        <i class="fas fa-user-injured text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-800">اطلاعات شخصی بیمار</h2>
+                        <p class="text-gray-500 text-sm mt-1">لطفا اطلاعات هویتی و تماس بیمار را وارد کنید</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- نام و نام خانوادگی -->
+                    <div class="relative md:col-span-2">
+                        <input type="text" id="name" name="name" class="input-field w-full px-4 py-4 border border-gray-300 rounded-xl focus:outline-none focus:border-primary-500 bg-white" required placeholder=" ">
+                        <label for="name" class="floating-label absolute right-4 top-4 text-gray-500 pointer-events-none">
+                            نام و نام خانوادگی <span class="text-red-500 mr-1">*</span>
+                        </label>
+                        <div class="validation-error text-red-500 text-sm flex items-center mt-2">
+                            <i class="fas fa-exclamation-circle ml-1 text-xs"></i>
+                            <span>لطفاً نام کامل بیمار را وارد کنید</span>
+                        </div>
+                    </div>
+
+                    <!-- شماره تلفن -->
+                    <div class="relative">
+                        <input type="tel" id="phone" name="phone" class="input-field w-full px-4 py-4 border border-gray-300 rounded-xl focus:outline-none focus:border-primary-500 bg-white" placeholder=" " dir="ltr">
+                        <label for="phone" class="floating-label absolute right-4 top-4 text-gray-500 pointer-events-none">
+                            شماره تلفن همراه
+                        </label>
+                        <div class="validation-error text-red-500 text-sm flex items-center mt-2 hidden">
+                            <i class="fas fa-exclamation-circle ml-1 text-xs"></i>
+                            <span>شماره تلفن معتبر نیست</span>
+                        </div>
+                    </div>
+
+                    <!-- کد ملی -->
+                    <div class="relative">
+                        <input type="text" id="national_id" name="national_id" class="input-field w-full px-4 py-4 border border-gray-300 rounded-xl focus:outline-none focus:border-primary-500 bg-white" placeholder=" " maxlength="10" dir="ltr">
+                        <label for="national_id" class="floating-label absolute right-4 top-4 text-gray-500 pointer-events-none">
+                            کد ملی
+                        </label>
+                        <div class="validation-error text-red-500 text-sm flex items-center mt-2 hidden">
+                            <i class="fas fa-exclamation-circle ml-1 text-xs"></i>
+                            <span>کد ملی باید ۱۰ رقم باشد</span>
+                        </div>
+                    </div>
+
+                    <!-- پزشک معالج -->
+                    <div class="relative">
+                        <input type="text" id="doctor" name="doctor" class="input-field w-full px-4 py-4 border border-gray-300 rounded-xl focus:outline-none focus:border-primary-500 bg-white" placeholder=" ">
+                        <label for="doctor" class="floating-label absolute right-4 top-4 text-gray-500 pointer-events-none">
+                            پزشک معالج
+                        </label>
+                    </div>
+
+                    <!-- عضو آسیب دیده -->
+                    <div class="relative">
+                        <input type="text" id="affected_limb" name="affected_limb" class="input-field w-full px-4 py-4 border border-gray-300 rounded-xl focus:outline-none focus:border-primary-500 bg-white" placeholder=" ">
+                        <label for="affected_limb" class="floating-label absolute right-4 top-4 text-gray-500 pointer-events-none">
+                            عضو آسیب‌دیده
+                        </label>
+                    </div>
+
+                    <!-- تعداد جلسات -->
+                    <div class="relative">
+                        <input type="number" id="total_sessions" name="total_sessions" class="input-field w-full px-4 py-4 border border-gray-300 rounded-xl focus:outline-none focus:border-primary-500 bg-white" placeholder=" " min="1" max="100" value="10">
+                        <label for="total_sessions" class="floating-label absolute right-4 top-4 text-gray-500 pointer-events-none">
+                            تعداد جلسات <span class="text-red-500 mr-1">*</span>
+                        </label>
+                        <div class="validation-error text-red-500 text-sm flex items-center mt-2 hidden">
+                            <i class="fas fa-exclamation-circle ml-1 text-xs"></i>
+                            <span>تعداد جلسات باید بین ۱ تا ۱۰۰ باشد</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- بخش اطلاعات بیمه -->
+            <section class="form-section bg-gradient-to-br from-gray-50 to-blue-50 p-6 rounded-2xl shadow-smooth border border-blue-100">
+                <div class="flex items-center mb-6">
+                    <div class="bg-gradient-to-r from-primary-500 to-blue-600 p-3 rounded-xl ml-3 shadow-sm">
+                        <i class="fas fa-shield-alt text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-800">اطلاعات بیمه</h2>
+                        <p class="text-gray-500 text-sm mt-1">لطفا اطلاعات بیمه پایه و تکمیلی بیمار را وارد کنید</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- بیمه پایه -->
+                    <div>
+                        <label for="insurance_basic" class="block mb-3 font-medium text-gray-700">
+                            بیمه پایه
+                            <span class="text-gray-400 text-sm font-normal">(اختیاری)</span>
+                        </label>
+                        <div class="relative">
+                            <select id="insurance_basic" name="insurance_basic" class="input-field w-full px-4 py-4 border border-gray-300 rounded-xl focus:outline-none focus:border-primary-500 bg-white appearance-none">
+                                <option value="">انتخاب بیمه پایه</option>
+                                <option value="social_security">تأمین اجتماعی</option>
+                                <option value="health">بیمه سلامت</option>
+                                <option value="armed_forces">نیروهای مسلح</option>
+                                <option value="none">ندارد</option>
+                            </select>
+                            <div class="pointer-events-none absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500">
+                                <i class="fas fa-chevron-down"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- بیمه تکمیلی -->
+                    <div>
+                        <label for="insurance_complementary" class="block mb-3 font-medium text-gray-700">
+                            بیمه تکمیلی
+                            <span class="text-gray-400 text-sm font-normal">(اختیاری)</span>
+                        </label>
+                        <div class="relative">
+                            <select id="insurance_complementary" name="insurance_complementary" class="input-field w-full px-4 py-4 border border-gray-300 rounded-xl focus:outline-none focus:border-primary-500 bg-white appearance-none">
+                                <option value="">انتخاب بیمه تکمیلی</option>
+                                <option value="kosar">کوثر</option>
+                                <option value="iran">ایران</option>
+                                <option value="alborz">البرز</option>
+                                <option value="mihan">میهن</option>
+                                <option value="moalem">معلم</option>
+                                <option value="ma">ما</option>
+                                <option value="razi">رازی</option>
+                                <option value="novin">نوین</option>
+                                <option value="asia">آسیا</option>
+                                <option value="karafarin">کارآفرین</option>
+                                <option value="dana">دانا</option>
+                            </select>
+                            <div class="pointer-events-none absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500">
+                                <i class="fas fa-chevron-down"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- دکمه‌های اقدام -->
+            <div class="flex flex-col md:flex-row gap-4 pt-4">
+                <button type="submit" id="submitBtn" class="btn-submit flex-1 text-white py-4 rounded-xl font-bold text-lg shadow-md flex items-center justify-center">
+                    <i class="fas fa-user-plus ml-2"></i>
+                    <span>ثبت بیمار جدید</span>
+                    <i class="fas fa-circle-notch loading mr-2"></i>
+                </button>
+                
+                <button type="button" onclick="resetForm()" class="flex-1 bg-gray-100 text-gray-700 py-4 rounded-xl font-bold text-lg shadow-md flex items-center justify-center hover:bg-gray-200 transition">
+                    <i class="fas fa-eraser ml-2"></i>
+                    <span>پاک کردن فرم</span>
+                </button>
+                
+                <a href="/patients-list" class="flex-1 bg-green-500 text-white py-4 rounded-xl font-bold text-lg shadow-md flex items-center justify-center hover:bg-green-600 transition text-center">
+                    <i class="fas fa-list ml-2"></i>
+                    <span>مشاهده لیست</span>
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- آمار سریع -->
+    <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white p-4 rounded-xl shadow-smooth text-center">
+            <div class="text-2xl font-bold text-primary-600" id="todayPatients">0</div>
+            <div class="text-gray-600 text-sm">بیمار امروز</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-smooth text-center">
+            <div class="text-2xl font-bold text-green-600" id="totalPatients">0</div>
+            <div class="text-gray-600 text-sm">کل بیماران</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-smooth text-center">
+            <div class="text-2xl font-bold text-blue-600" id="activePatients">0</div>
+            <div class="text-gray-600 text-sm">بیماران فعال</div>
+        </div>
+    </div>
+</div>
+
+<script>
+// مدیریت وضعیت فرم
+let isSubmitting = false;
+
+// مخفی کردن پیام موفقیت
+function hideSuccessMessage() {
+    document.getElementById('successMessage').classList.remove('show');
+}
+
+// مخفی کردن پیام خطا
+function hideErrorMessage() {
+    document.getElementById('errorMessage').classList.add('hidden');
+}
+
+// نمایش پیام خطا
+function showError(message) {
+    const errorElement = document.getElementById('errorMessage');
+    document.getElementById('errorText').textContent = message;
+    errorElement.classList.remove('hidden');
+    errorElement.classList.add('show');
+}
+
+// ریست فرم
+function resetForm() {
+    if (confirm('آیا از پاک کردن تمام اطلاعات فرم اطمینان دارید؟')) {
+        document.getElementById('patientForm').reset();
+        hideSuccessMessage();
+        hideErrorMessage();
+    }
+}
+
+// اعتبارسنجی فرم
+function validateForm(formData) {
+    const errors = [];
+
+    // اعتبارسنجی نام
+    if (!formData.get('name')?.trim()) {
+        errors.push('نام بیمار الزامی است');
+    }
+
+    // اعتبارسنجی تلفن
+    const phone = formData.get('phone');
+    if (phone && !/^09\d{9}$/.test(phone)) {
+        errors.push('شماره تلفن باید با 09 شروع شده و 11 رقم باشد');
+    }
+
+    // اعتبارسنجی کد ملی
+    const nationalId = formData.get('national_id');
+    if (nationalId && (!/^\d{10}$/.test(nationalId))) {
+        errors.push('کد ملی باید 10 رقم باشد');
+    }
+
+    // اعتبارسنجی تعداد جلسات
+    const totalSessions = parseInt(formData.get('total_sessions'));
+    if (isNaN(totalSessions) || totalSessions < 1 || totalSessions > 100) {
+        errors.push('تعداد جلسات باید بین 1 تا 100 باشد');
+    }
+
+    return errors;
+}
+
+// ارسال فرم
+document.getElementById('patientForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    if (isSubmitting) return;
+    
+    const submitBtn = document.getElementById('submitBtn');
+    const loadingIcon = submitBtn.querySelector('.loading');
+    const formData = new FormData(e.target);
+
+    // اعتبارسنجی
+    const errors = validateForm(formData);
+    if (errors.length > 0) {
+        showError(errors[0]);
+        return;
+    }
+
+    // غیرفعال کردن دکمه
+    isSubmitting = true;
+    submitBtn.disabled = true;
+    loadingIcon.classList.add('active');
+    hideErrorMessage();
+
+    try {
+        const response = await fetch("/api/patients", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify(Object.fromEntries(formData))
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            // نمایش پیام موفقیت
+            document.getElementById('patientId').textContent = `کد بیمار: ${result.id}`;
+            document.getElementById('successMessage').classList.add('show');
+            
+            // ریست فرم
+            e.target.reset();
+            
+            // به‌روزرسانی آمار
+            loadStats();
+            
+            // اسکرول به بالا
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+            showError(result.detail || 'خطا در ثبت اطلاعات بیمار');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showError('خطا در ارتباط با سرور');
+    } finally {
+        isSubmitting = false;
+        submitBtn.disabled = false;
+        loadingIcon.classList.remove('active');
+    }
+});
+
+// لود آمار
+async function loadStats() {
+    try {
+        const response = await fetch('/api/stats');
+        const stats = await response.json();
+        
+        document.getElementById('todayPatients').textContent = stats.completed_sessions_today;
+        document.getElementById('totalPatients').textContent = stats.total_patients;
+        document.getElementById('activePatients').textContent = stats.active_patients;
+    } catch (error) {
+        console.error('Error loading stats:', error);
+    }
+}
+
+// اعتبارسنجی بلادرنگ
+document.addEventListener('DOMContentLoaded', function() {
+    // لود آمار اولیه
+    loadStats();
+
+    // اعتبارسنجی بلادرنگ برای فیلدها
+    const fields = ['name', 'phone', 'national_id', 'total_sessions'];
+    fields.forEach(field => {
+        const element = document.getElementById(field);
+        if (element) {
+            element.addEventListener('blur', function() {
+                const formData = new FormData(document.getElementById('patientForm'));
+                const errors = validateForm(formData);
+                hideErrorMessage();
+            });
+        }
+    });
+});
+
+// قالب خودکار برای شماره تلفن
+document.getElementById('phone')?.addEventListener('input', function(e) {
+    let value = e.target.value.replace(/\D/g, '');
+    if (value.startsWith('0')) {
+        value = value.substring(1);
+    }
+    if (value.length > 0) {
+        e.target.value = '09' + value.substring(0, 9);
+    }
+});
+</script>
+
+</body>
+</html>
